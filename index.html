@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Battery</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+
+    .card { 
+      transform-style: preserve-3d;
+      transition: transform 0.4s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      user-select: none;
+      cursor: grab;
+      background-color: rgba(255, 255, 255, 0.2);
+    }
+    .card.swiping { cursor: grabbing; transition: none; }
+    .card.swiped { pointer-events: none; }
+
+    .fade-in { animation: fadeIn 0.5s ease-in-out; }
+    @keyframes fadeIn { from {opacity:0; transform:translateY(20px);} to {opacity:1; transform:translateY(0);} }
+
+    .swiped-left  { animation: swipeLeft 0.5s forwards; }
+    .swiped-right { animation: swipeRight 0.5s forwards; }
+    .swiped-up    { animation: swipeUp 0.5s forwards; }
+
+    @keyframes swipeLeft  { to { transform: translateX(-100vw) rotate(-30deg); opacity:0; } }
+    @keyframes swipeRight { to { transform: translateX(100vw)  rotate(30deg);  opacity:0; } }
+    @keyframes swipeUp    { to { transform: translateY(-100vh) rotate(0);      opacity:0; } }
+
+    .icon-btn {
+      color: white;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .icon-btn:hover { transform: scale(1.1); }
+    .icon-btn:active { transform: scale(0.95); }
+    .icon-btn.red   { background-color: #ef4444; }
+    .icon-btn.green { background-color: #22c55e; }
+    .icon-btn.blue  { background-color: #3b82f6; }
+
+    .icon-btn.red:hover   { box-shadow: 0 0 15px rgba(239,68,68,.7); }
+    .icon-btn.green:hover { box-shadow: 0 0 15px rgba(34,197,94,.7); }
+    .icon-btn.blue:hover  { box-shadow: 0 0 15px rgba(59,130,246,.7); }
+
+    .message-box {
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      display: none; z-index: 1000;
+      text-align: center;
+    }
+    .message-box.show { display: flex; }
+    .message-box p { text-align: center; }
+  </style>
+</head>
+<body class="bg-[#00539b] text-white flex flex-col items-center justify-between min-h-screen p-4 overflow-hidden">
+
+  <!-- Header -->
+  <header class="w-full flex justify-center items-center py-6">
+    <div class="flex items-center space-x-2">
+      <svg class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M13 10V3L4 14h7v7l9-11h-7z" />
+      </svg>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
+        BATTERY
+      </h1>
+    </div>
+  </header>
+
+  <!-- Main Card -->
+  <main class="flex-grow flex items-start justify-center w-full pt-16">
+    <div class="relative w-full max-w-sm h-[500px] md:h-[600px] flex items-center justify-center">
+      <!-- Card injected by JS -->
+    </div>
+  </main>
+
+  <!-- Tinder-style footer nav -->
+  <footer class="w-full flex justify-around items-center py-4 bg-[#004a89] fixed bottom-0 left-0 right-0">
+    <button class="flex flex-col items-center text-gray-200 hover:text-white">
+      <svg class="h-7 w-7" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 
+                 1.79-4 4 1.79 4 4 4zm0 2c-2.67 
+                 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+      </svg>
+      <span class="text-xs">Profile</span>
+    </button>
+    <button class="flex flex-col items-center text-gray-200 hover:text-white">
+      <svg class="h-7 w-7" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12 3l7 6v12h-5v-7H10v7H5V9l7-6z"/>
+      </svg>
+      <span class="text-xs">Home</span>
+    </button>
+    <button class="flex flex-col items-center text-gray-200 hover:text-white">
+      <svg class="h-7 w-7" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M21 6.5a2.5 2.5 0 00-2.5-2.5h-13A2.5 2.5 
+                 0 003 6.5v11a2.5 2.5 0 002.5 2.5h13a2.5 
+                 2.5 0 002.5-2.5v-11zM8 12h8M8 16h5"/>
+      </svg>
+      <span class="text-xs">Chats</span>
+    </button>
+  </footer>
+
+  <!-- Message Box -->
+  <div id="messageBox" class="message-box fixed p-6 bg-gray-800 rounded-xl shadow-2xl border border-gray-700 max-w-sm text-center transform scale-95 opacity-0 transition-all duration-300">
+    <p id="messageText" class="text-white text-lg font-semibold"></p>
+  </div>
+
+  <script>
+    const users = [
+      { name:"Andrew Tucker", year:"2026",
+        image:"https://media.licdn.com/dms/image/v2/D4D03AQHo7dYP9eaSNQ/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1693181564722?e=1758758400&v=beta&t=Ez1T9rJ9n3JhRw6n8u67M76gSledQO8DTku3c7VWK2A",
+        bio:"I’ve played sports my whole life, and I still train like game day is six or seven days away. Whether it’s on the court or in the gym, I bring the same energy. Always down for a little friendly competition.", school:"Duke University",
+        sports:["Soccer","Golf"] },
+      { name:"Seneca Russell", year:"2026",
+        image:"https://media.licdn.com/dms/image/v2/D4D03AQHgW3tCNsz1Vg/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1693183974295?e=1758758400&v=beta&t=mlPbLXv6AImQDgv0exwjMqVnmo_jYFulIpBGUQvWWOk",
+        bio:"Fitness isn’t a hobby, it’s a lifestyle. I love pushing myself past limits and chasing that next PR. I'm looking for a great partner for my lifts!",
+        school:"Duke University", sports:["Swimming","Lifting"] },
+      { name:"Shayan Pandit", year:"2027",
+        image:"https://media.licdn.com/dms/image/v2/D4D03AQEZ8m53Mk5_Eg/profile-displayphoto-shrink_400_400/B4DZaoP8U_G8Ag-/0/1746579474149?e=1758758400&v=beta&t=2hMfVnBeI0l6U--XuQYjVphT6tbblWfU7IB65qqCHYo",
+        bio:"Yes, I actually do leg day—don’t let me fool you. I love keeping active, but I’m just as happy with a smoothie after as I am with a good burger. Balance is key.", 
+        school:"Duke University",
+        sports:["Soccer","Badminton", "Tennis"] },
+      { name:"Jonathan Torres-Tomas", year:"2028",
+        image:"https://media.licdn.com/dms/image/v2/D5603AQFyxD5GIF1dFg/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1689619610424?e=1758758400&v=beta&t=brNvZqV1_l5_a8H610kSAgwjFHwkqASLdQFP8h7mPyw",
+        bio:"If it involves moving, I’m in—basketball, hiking, surfing, you name it. I love the rush of competition, but even more the adventure that comes with it. Let’s trade the treadmill for a trail run.",
+        school:"Duke University", sports:["Basketball","Tennis"] },
+      { name:"Iyanu Folarin", year:"2025",
+        image:"https://media.licdn.com/dms/image/v2/D4D03AQH0qayoUkPKCw/profile-displayphoto-shrink_400_400/B4DZWDao.kHkAg-/0/1741666554085?e=1758758400&v=beta&t=hlkZ69m0_XDJbVVbJib7dnw9JSncwaHGVatc-7qfBqg",
+        bio:"Half marathon runner, part-time adrenaline chaser. You’ll usually find me outside—on a bike, a board, or up a mountain. Bonus points if you can keep up.",
+        school:"Duke University", sports:["Rock Climbing"] }
+    ];
+
+    let currentIndex = 0;
+    const mainContainer = document.querySelector('main > div');
+    const messageBox   = document.getElementById('messageBox');
+    const messageText  = document.getElementById('messageText');
+
+    function showMessage(text) {
+      messageText.textContent = text;
+      messageBox.classList.add('show','scale-100','opacity-100');
+      setTimeout(() => {
+        messageBox.classList.remove('scale-100','opacity-100');
+        messageBox.classList.add('scale-95','opacity-0');
+        setTimeout(() => messageBox.classList.remove('show'),300);
+      }, 1500);
+    }
+
+    function createCard(user) {
+      const card = document.createElement('div');
+      card.className = 'card rounded-3xl p-6 w-full max-w-sm text-center relative z-20 flex-shrink-0 fade-in flex flex-col justify-between';
+      card.innerHTML = `
+        <div>
+          <div class="absolute top-4 right-4 flex items-center space-x-2">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Duke_Blue_Devils_logo.svg/1212px-Duke_Blue_Devils_logo.svg.png" alt="School Logo" class="h-12 w-12 rounded-full"/>
+            <span class="font-bold text-sm hidden sm:block">${user.school}</span>
+          </div>
+          <div class="flex flex-col items-center mt-8">
+            <img src="${user.image}" alt="${user.name}" class="w-36 h-36 rounded-full object-cover border-4 border-gray-400/50 shadow-lg">
+            <h2 class="mt-4 text-3xl font-semibold">${user.name}</h2>
+            <p class="text-gray-200 text-lg">${user.year}</p>
+          </div>
+          <div class="text-left mt-6">
+            <p class="text-lg font-medium text-gray-100">Bio:</p>
+            <p class="text-gray-200 mt-1">${user.bio}</p>
+            <p class="text-lg font-medium text-gray-100 mt-4">Sports:</p>
+            <div class="flex flex-wrap gap-2 mt-1">
+              ${user.sports.map(s => `<span class="bg-gray-900/50 text-gray-100 text-sm font-medium px-3 py-1 rounded-full">${s}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-around items-center mt-6">
+          <button class="icon-btn red w-14 h-14 rounded-full flex items-center justify-center shadow-lg" onclick="swipeAction(this.closest('.card'),'dislike')">
+            <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 
+                       10.59 12 5 17.59 6.41 19 12 13.41 
+                       17.59 19 19 17.59 13.41 12z"/>
+            </svg>
+          </button>
+          <button class="icon-btn blue w-12 h-12 rounded-full flex items-center justify-center shadow-lg" onclick="swipeAction(this.closest('.card'),'superlike')">
+            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 
+                       2 12.28 2 8.5 2 5.42 4.42 3 
+                       7.5 3c1.74 0 3.41.81 4.5 
+                       2.09C13.09 3.81 14.76 3 
+                       16.5 3 19.58 3 22 5.42 
+                       22 8.5c0 3.78-3.4 6.86-8.55 
+                       11.54L12 21.35z"/>
+            </svg>
+          </button>
+          <button class="icon-btn green w-14 h-14 rounded-full flex items-center justify-center shadow-lg" onclick="swipeAction(this.closest('.card'),'like')">
+            <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M9 16.2L4.8 12l-1.4 1.4L9 19 
+                       21 7l-1.4-1.4L9 16.2z"/>
+            </svg>
+          </button>
+        </div>`;
+      return card;
+    }
+
+    function loadCard() {
+      if (currentIndex >= users.length) {
+        mainContainer.innerHTML = `
+          <div class="text-center p-8 bg-gray-800 rounded-xl shadow-lg">
+            <h2 class="text-2xl font-bold mb-2">You've run out of swipes!</h2>
+            <p class="text-gray-400">Please upgrade to access more swipes and find the perfect partner for your sports!</p>
+            <button class="mt-4 px-6 py-2 bg-blue-600 hover:bg-blue-700 rounded-full font-semibold">Upgrade</button>
+          </div>`;
+        return;
+      }
+      mainContainer.innerHTML = '';
+      const newCard = createCard(users[currentIndex]);
+      mainContainer.appendChild(newCard);
+      attachSwipeListeners(newCard);
+    }
+
+    function attachSwipeListeners(card) {
+      let isSwiping=false, startX=0, startY=0;
+
+      card.addEventListener('mousedown',e=>{ isSwiping=true; startX=e.clientX; startY=e.clientY; card.classList.add('swiping'); });
+      card.addEventListener('touchstart',e=>{ isSwiping=true; startX=e.touches[0].clientX; startY=e.touches[0].clientY; card.classList.add('swiping'); });
+
+      document.addEventListener('mousemove',e=>{ if(!isSwiping) return; const dx=e.clientX-startX, dy=e.clientY-startY, rot=dx/20; card.style.transform=`translate(${dx}px,${dy}px) rotate(${rot}deg)`; });
+      document.addEventListener('touchmove',e=>{ if(!isSwiping) return; const dx=e.touches[0].clientX-startX, dy=e.touches[0].clientY-startY, rot=dx/20; card.style.transform=`translate(${dx}px,${dy}px) rotate(${rot}deg)`; });
+
+      function endSwipe(endX,endY){
+        isSwiping=false; card.classList.remove('swiping');
+        const dx=endX-startX, dy=endY-startY;
+        const thX=window.innerWidth/4, thY=window.innerHeight/4;
+        if(dx>thX) swipeAction(card,'like');
+        else if(dx<-thX) swipeAction(card,'dislike');
+        else if(dy<-thY) swipeAction(card,'superlike');
+        else card.style.transform='';
+      }
+      document.addEventListener('mouseup',e=>{ if(isSwiping) endSwipe(e.clientX,e.clientY); });
+      document.addEventListener('touchend',e=>{ if(isSwiping) endSwipe(e.changedTouches[0].clientX,e.changedTouches[0].clientY); });
+    }
+
+    function swipeAction(card,action){
+      let msg='';
+      if(action==='like'){ card.classList.add('swiped-right','swiped'); msg=`You liked ${users[currentIndex].name}!`; }
+      if(action==='dislike'){ card.classList.add('swiped-left','swiped'); msg=`You disliked ${users[currentIndex].name}.`; }
+      if(action==='superlike'){ card.classList.add('swiped-up','swiped'); msg=`You superliked ${users[currentIndex].name}!`; }
+      card.addEventListener('animationend',()=>{ currentIndex++; loadCard(); },{once:true});
+    }
+
+    window.onload=loadCard;
+  </script>
+</body>
+</html>
